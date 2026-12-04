@@ -1,6 +1,6 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "model": "openrouter/cohere/north-mini-code:free",
+  "model": "openrouter/baidu/ernie-5.5-flash-preview:free",
   "websearch": {
     "provider": "tinyfish"
   },
