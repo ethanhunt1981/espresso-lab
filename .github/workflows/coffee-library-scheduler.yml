@@ -70,4 +70,4 @@ jobs:
             export PLAYWRIGHT_MCP_BLOCKED_ORIGINS="https://espresso-lab-jade.vercel.app;https://aizvoccuyuzmnpedolbu.supabase.co"
           fi
           PROMPT="$(sed -e "s/{{MODE}}/$MODE/g" -e "s/{{UTC_DATE}}/$(date -u +%F)/g" agent-prompt.md)"
-          opencode run "$PROMPT"
+          opencode run --model "openrouter/baidu/ernie-5.5-flash-preview:free" "$PROMPT"
