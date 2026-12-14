@@ -1,4 +1,4 @@
-name: OpenRouter ERNIE direct smoke test
+name: OpenRouter Nemotron direct smoke test
 on:
   workflow_dispatch:
     inputs:
@@ -20,7 +20,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import json, os, sys, urllib.request, urllib.error
-          model = 'baidu/ernie-5.5-flash-preview:free'
+          model = 'nvidia/nemotron-3.5-super-vl:free'
           key = os.environ.get('OPENROUTER_API_KEY')
           if not key:
               sys.exit('OpenRouter key missing')
@@ -33,7 +33,7 @@ jobs:
               with urllib.request.build_opener(NoRedirect).open(req, timeout=50) as result:
                   data = json.load(result)
               selected = data.get('model', '')
-              print('Returned ERNIE family:', isinstance(selected, str) and selected.lower().startswith('baidu/ernie-5.5-flash-preview'))
+              print('Returned Nemotron family:', isinstance(selected, str) and selected.lower().startswith('nvidia/nemotron-3.5-super-vl'))
               if data.get('error') or not data.get('choices'):
                   sys.exit('OpenRouter sent no completion.')
               print('Direct free-model request succeeded.')
