@@ -1,73 +1,52 @@
-name: Espresso Library Scheduler
-
+name: OpenRouter ERNIE direct smoke test
 on:
-  schedule:
-    - cron: '17 * * * *'
   workflow_dispatch:
     inputs:
       mode:
-        description: Preview without posting, or publish one profile now if under the daily limit
-        required: true
         type: choice
-        options:
-          - preview
-          - publish
-          - publish_once
+        options: [preview]
         default: preview
-
-permissions:
-  contents: read
-
-concurrency:
-  group: espresso-library-scheduler
-  cancel-in-progress: false
-
+        required: true
+permissions: {}
 jobs:
-  gate:
+  smoke:
+    if: github.event.inputs.mode == 'preview'
     runs-on: ubuntu-latest
-    outputs:
-      run: ${{ steps.schedule.outputs.run }}
-      mode: ${{ steps.schedule.outputs.mode }}
+    timeout-minutes: 2
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Decide whether a profile is due
-        id: schedule
-        env:
-          MANUAL_MODE: ${{ github.event.inputs.mode }}
-          AUTO_PUBLISH_ENABLED: ${{ vars.ESPRESSO_AUTO_PUBLISH_ENABLED }}
-        run: |
-          node automation_espresso-lab/scheduler.mjs
-
-  publish:
-    needs: gate
-    if: needs.gate.outputs.run == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Install Firefox for the browser agent
-        run: npx --yes playwright@1.65.0-alpha-2026-10-30 install --with-deps firefox
-      - name: Install OpenCode CLI
-        run: |
-          curl -fsSL https://opencode.ai/v2/install | bash
-      - name: Run Espresso Library agent
-        working-directory: automation_espresso-lab
+      - name: Send one free-model request
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          MODE: ${{ needs.gate.outputs.mode }}
         run: |
-          if [ -z "$OPENROUTER_API_KEY" ]; then
-            echo "Missing GitHub Actions secret OPENROUTER_API_KEY"
-            exit 1
-          fi
-          if [ "$MODE" = "preview" ]; then
-            export PLAYWRIGHT_MCP_BLOCKED_ORIGINS="https://espresso-lab-jade.vercel.app;https://aizvoccuyuzmnpedolbu.supabase.co"
-          fi
-          PROMPT="$(sed -e "s/{{MODE}}/$MODE/g" -e "s/{{UTC_DATE}}/$(date -u +%F)/g" agent-prompt.md)"
-          opencode run "$PROMPT"
+          python3 - <<'PY'
+          import json, os, sys, urllib.request, urllib.error
+          model = 'baidu/ernie-5.5-flash-preview:free'
+          key = os.environ.get('OPENROUTER_API_KEY')
+          if not key:
+              sys.exit('OpenRouter key missing')
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, *args, **kwargs):
+                  return None
+          payload = {'model': model, 'messages': [{'role': 'user', 'content': 'Reply with OK.'}], 'max_tokens': 16, 'provider': {'max_price': {'prompt': 0, 'completion': 0}}}
+          req = urllib.request.Request('https://openrouter.ai/api/v1/chat/completions', data=json.dumps(payload).encode(), headers={'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json'})
+          try:
+              with urllib.request.build_opener(NoRedirect).open(req, timeout=50) as result:
+                  data = json.load(result)
+              selected = data.get('model', '')
+              print('Returned ERNIE family:', isinstance(selected, str) and selected.lower().startswith('baidu/ernie-5.5-flash-preview'))
+              if data.get('error') or not data.get('choices'):
+                  sys.exit('OpenRouter sent no completion.')
+              print('Direct free-model request succeeded.')
+          except urllib.error.HTTPError as error:
+              print('OpenRouter HTTP status:', error.code)
+              try:
+                  message = str(json.load(error).get('error', {}).get('message', '')).lower()
+              except (ValueError, AttributeError):
+                  message = ''
+              for term in ('budget', 'credit', 'rate limit', 'no endpoints', 'not found', 'invalid api key', 'policy', 'max_price'):
+                  if term in message:
+                      print('Error category:', term)
+              sys.exit(1)
+          except (urllib.error.URLError, TimeoutError):
+              sys.exit('OpenRouter transport failed or timed out.')
+          PY
