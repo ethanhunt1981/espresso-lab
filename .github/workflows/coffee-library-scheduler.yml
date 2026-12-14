@@ -1,8 +1,6 @@
 name: Espresso Library Scheduler
 
 on:
-  schedule:
-    - cron: '17 * * * *'
   workflow_dispatch:
     inputs:
       mode:
@@ -11,8 +9,6 @@ on:
         type: choice
         options:
           - preview
-          - publish
-          - publish_once
         default: preview
 
 permissions:
@@ -70,4 +66,5 @@ jobs:
             export PLAYWRIGHT_MCP_BLOCKED_ORIGINS="https://espresso-lab-jade.vercel.app;https://aizvoccuyuzmnpedolbu.supabase.co"
           fi
           PROMPT="$(sed -e "s/{{MODE}}/$MODE/g" -e "s/{{UTC_DATE}}/$(date -u +%F)/g" agent-prompt.md)"
-          opencode run "$PROMPT"
+          test "$MODE" = "preview" || exit 1
+          opencode run --model "openrouter/nvidia/nemotron-3.5-super-vl:free" "$PROMPT"
