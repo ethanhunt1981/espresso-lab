@@ -109,6 +109,9 @@ Postgres database) for the common coffee profiles.
       Simulations-Panel stapelt Inhalt oben bündig (kein `justify-between`,
       kein Umbruch zwischen Canvas/Waage/Buttons) und sammelt Überschuss
       nur am Panel-Ende — stabiles Panel-Verhalten bei jedem Tabwechsel
+- [ ] **Vercel als bevorzugte Live-Demo prüfen:** vollständigen Browser-Test
+      durchführen und anschließend README sowie Reddit-Post-Vorlage auf
+      `https://espresso-lab-jade.vercel.app/` aktualisieren.
 
 ---
 
