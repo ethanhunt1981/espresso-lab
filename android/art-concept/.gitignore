@@ -1,0 +1,13 @@
+# Quellbilder bleiben lokal.
+#
+# Gruende: das Referenzbild stammt von einem Drittanbieter, das Renderbild und
+# die Frames sind zusammen rund 18 MB. Die App selbst nutzt ausschliesslich die
+# aufbereiteten WebP-Dateien unter app/src/main/res/drawable-nodpi.
+#
+# Wer das Repo klont, kann die Frames mit den Angaben in README.md neu erzeugen.
+
+*.png
+*.jpg
+*.jpeg
+*.webp
+_preview/

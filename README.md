@@ -73,7 +73,7 @@ This project was co-created through human-AI collaboration using an **AI assista
 
 ## 🛠️ Local Setup
 
-Since this project consists of a single standalone `index.html` file, no complex build tools or servers are required:
+The web app is a static `index.html` project; no web framework or server is required:
 
 1. Clone the repository:
    ```bash
@@ -91,6 +91,16 @@ Since this project consists of a single standalone `index.html` file, no complex
    npm run build:css  # regenerates css/tailwind.css
    ```
 
+### Native Android app
+
+The optional native Kotlin app lives in [`android/`](android/). Open that
+directory in Android Studio, or build a debug APK from the repository root
+with `android/gradlew.bat -p android assembleDebug` on Windows. The APK is written to
+`android/app/build/outputs/apk/debug/app-debug.apk`. It reuses the public
+Supabase publishable key and the existing database policies; it does not
+contain a service-role key. A signed release build needs a separately
+configured signing key.
+
 ### Project structure
 
 ```
@@ -101,6 +111,7 @@ tailwind.config.js      # Tailwind theme config (colors, fonts)
 package.json            # Tailwind build scripts (devDependency only)
 js/config.js            # Supabase project URL + anon key (public by design)
 supabase/schema.sql     # Database schema & security policies (run once per project)
+android/                # Native Kotlin Android app
 automation_espresso-lab/ # OpenCode agent + scheduled community-profile workflow
 ROADMAP.md              # Development roadmap
 ```
